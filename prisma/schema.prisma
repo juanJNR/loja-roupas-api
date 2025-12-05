@@ -1,0 +1,119 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Marca {
+  id       Int       @id @default(autoincrement())
+  nome     String    @db.VarChar(30)
+  produtos Produto[]
+
+  @@map("marcas")
+}
+
+model Produto {
+  id        Int      @id @default(autoincrement())
+  nome      String   @db.VarChar(100)
+  descricao String?  @db.VarChar(500)
+  preco     Decimal  @db.Decimal(10, 2)
+  foto      String?
+  tamanhos  String?  @db.VarChar(100) // ex: S,M,L
+  cor       String?  @db.VarChar(50)
+  estoque   Int      @default(0)
+  destaque  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ativo     Boolean  @default(true)
+
+  marca   Marca @relation(fields: [marcaId], references: [id])
+  marcaId Int
+
+  compras    Compra[]
+  avaliacoes Avaliacao[]
+  admin      Admin?      @relation(fields: [adminId], references: [id])
+  adminId    String?     @db.VarChar(36)
+
+  @@map("produtos")
+}
+
+model Cliente {
+  id         String      @id @default(uuid()) @db.VarChar(36)
+  nome       String      @db.VarChar(60)
+  email      String      @db.VarChar(40)
+  senha      String      @db.VarChar(60) // senha deve ser varchar(60)
+  cidade     String      @db.VarChar(30)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  compras    Compra[]
+  avaliacoes Avaliacao[]
+
+  @@map("clientes")
+}
+
+model Compra {
+  id         Int      @id @default(autoincrement())
+  cliente    Cliente  @relation(fields: [clienteId], references: [id])
+  clienteId  String   @db.VarChar(36)
+  produto    Produto  @relation(fields: [produtoId], references: [id])
+  produtoId  Int
+  quantidade Int      @default(1)
+  tamanho    String?  @db.VarChar(10)
+  cor        String?  @db.VarChar(50)
+  valorTotal Decimal  @db.Decimal(10, 2)
+  status     String   @default("processando") @db.VarChar(50)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("compras")
+}
+
+model Admin {
+  id        String    @id @default(uuid()) @db.VarChar(36)
+  nome      String    @db.VarChar(60)
+  email     String    @db.VarChar(40)
+  senha     String    @db.VarChar(60) // senha deve ser varchar(60)
+  nivel     Int       @default(2) @db.SmallInt
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  produtos  Produto[]
+  logs      Log[]
+
+  @@map("admins")
+}
+
+model Log {
+  id          Int      @id @default(autoincrement())
+  admin       Admin    @relation(fields: [adminId], references: [id])
+  adminId     String   @db.VarChar(36)
+  descricao   String   @db.VarChar(60)
+  complemento String   @db.VarChar(200)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("logs")
+}
+
+// Avaliações dos produtos (1-5) feitas pelos clientes
+model Avaliacao {
+  id         Int      @id @default(autoincrement())
+  cliente    Cliente  @relation(fields: [clienteId], references: [id])
+  clienteId  String   @db.VarChar(36)
+  produto    Produto  @relation(fields: [produtoId], references: [id])
+  produtoId  Int
+  nota       Int      @db.SmallInt
+  comentario String?  @db.VarChar(255)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("avaliacoes")
+}
